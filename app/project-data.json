@@ -1,0 +1,52 @@
+{
+  "projects": [
+    {
+      "name": "Harbor Design System",
+      "owner": "Maya Chen",
+      "status": "On track",
+      "recentActivity": "Published accessible form components and opened the navigation patterns for contributor review.",
+      "priority": "High",
+      "summary": "Give every contributor a consistent starting point with reusable, accessible interface patterns and practical examples."
+    },
+    {
+      "name": "Trailhead Contributor Guide",
+      "owner": "Jonah Patel",
+      "status": "On track",
+      "recentActivity": "Tested the quickstart with three new contributors; the first pull request walkthrough is ready for copy review.",
+      "priority": "Medium",
+      "summary": "Make the journey from first visit to first contribution welcoming, clear, and easy to repeat."
+    },
+    {
+      "name": "Beacon Service Health",
+      "owner": "Amara Okafor",
+      "status": "At risk",
+      "recentActivity": "Finished alert routing tests. The team is narrowing the initial rollout while load testing catches up.",
+      "priority": "High",
+      "summary": "Help maintainers spot service issues early with meaningful health signals and a calm, actionable incident overview."
+    },
+    {
+      "name": "Atlas Data Migration",
+      "owner": "Leo Martinez",
+      "status": "Blocked",
+      "recentActivity": "Validated the migration rehearsal; waiting on sandbox access approval before the final compatibility check.",
+      "priority": "High",
+      "summary": "Move legacy community records into a documented, reliable data model without losing contributor history."
+    },
+    {
+      "name": "Meadow Community Digest",
+      "owner": "Sofia Andersson",
+      "status": "On track",
+      "recentActivity": "Completed the pilot issue and gathered editorial feedback. Next up: a lightweight submission checklist.",
+      "priority": "Low",
+      "summary": "Connect contributors through a short monthly roundup of shipped work, useful lessons, and opportunities to help."
+    },
+    {
+      "name": "Lighthouse Accessibility Review",
+      "owner": "Eli Brooks",
+      "status": "Complete",
+      "recentActivity": "Closed the final keyboard navigation findings and published the review checklist for future releases.",
+      "priority": "Medium",
+      "summary": "Remove common barriers across the contributor experience and leave teams with a repeatable accessibility review process."
+    }
+  ]
+}

@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="A contributor-friendly overview of project health, ownership, and recent progress.">
+    <title>Project Pulse</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <a class="skip-link" href="#projects">Skip to projects</a>
+    <main class="dashboard">
+      <header class="dashboard-header">
+        <p class="dashboard-eyebrow">Contributor workspace</p>
+        <h1>Project Pulse</h1>
+        <p class="dashboard-intro">Good work starts with a shared picture. See what's moving, where help is needed, and the people bringing each project forward.</p>
+      </header>
+
+      <section class="dashboard-overview" aria-label="Portfolio overview" hidden>
+        <dl class="dashboard-stats">
+          <div class="stat"><dt>Total projects</dt><dd id="stat-total">0</dd></div>
+          <div class="stat stat--healthy"><dt>On track</dt><dd id="stat-on-track">0</dd></div>
+          <div class="stat stat--attention"><dt>At risk or blocked</dt><dd id="stat-attention">0</dd></div>
+          <div class="stat stat--complete"><dt>Complete</dt><dd id="stat-complete">0</dd></div>
+        </dl>
+      </section>
+
+      <section id="projects" aria-labelledby="projects-heading" tabindex="-1">
+        <header class="section-header">
+          <div>
+            <p class="section-eyebrow">The portfolio</p>
+            <h2 id="projects-heading">All projects</h2>
+            <p class="section-description">A shared view of priorities, progress, and the latest team updates.</p>
+            <p id="portfolio-announcement" class="section-description" role="status" aria-live="polite" aria-atomic="true"></p>
+          </div>
+        </header>
+        <div class="dashboard-state" data-state="loading" role="status" aria-live="polite" aria-atomic="true" hidden>
+          <h3 id="state-title">Loading projects</h3>
+          <p id="state-message">Gathering the latest portfolio updates.</p>
+        </div>
+        <div class="project-grid" aria-busy="false" hidden></div>
+        <noscript>
+          <div class="dashboard-state" data-state="error">
+            <h3>JavaScript is required</h3>
+            <p>Enable JavaScript and reload to view the portfolio. Project details are also available in <a href="project-data.json">project-data.json</a>.</p>
+          </div>
+        </noscript>
+      </section>
+      <footer class="dashboard-footer">Project Pulse contributor overview</footer>
+    </main>
+
+    <script>
+      "use strict";
+
+      const statusKeys = new Map([
+        ["on track", "on-track"],
+        ["at risk", "at-risk"],
+        ["blocked", "blocked"],
+        ["complete", "complete"]
+      ]);
+      const priorityKeys = new Map([
+        ["high", "high"],
+        ["medium", "medium"],
+        ["low", "low"]
+      ]);
+      const requiredFields = ["name", "owner", "status", "recentActivity", "priority", "summary"];
+      const grid = document.querySelector(".project-grid");
+      const overview = document.querySelector(".dashboard-overview");
+      const state = document.querySelector(".dashboard-state");
+
+      function element(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined) node.textContent = text;
+        return node;
+      }
+
+      function validateDataset(dataset) {
+        if (!dataset || typeof dataset !== "object" || Array.isArray(dataset) ||
+            !Array.isArray(dataset.projects)) {
+          throw new Error('Invalid project dataset: expected an object with a top-level "projects" array.');
+        }
+        return dataset.projects.map((project, index) => {
+          if (!project || typeof project !== "object" || Array.isArray(project)) {
+            throw new Error(`Invalid project dataset: project ${index + 1} must be an object.`);
+          }
+          const record = {};
+          for (const field of requiredFields) {
+            if (typeof project[field] !== "string" || project[field].trim() === "") {
+              throw new Error(`Invalid project dataset: project ${index + 1} requires a nonempty "${field}" string.`);
+            }
+            record[field] = project[field].trim();
+          }
+          return record;
+        });
+      }
+
+      function statusKey(status) {
+        return statusKeys.get(status.toLowerCase()) || "unknown";
+      }
+
+      function detail(label, value, className) {
+        const group = element("div", className);
+        const description = element("dd");
+        description.append(value);
+        group.append(element("dt", "", label), description);
+        return group;
+      }
+
+      function projectCard(project, index) {
+        const card = element("article", "project-card");
+        card.dataset.status = statusKey(project.status);
+        const titleId = `project-${index}-title`;
+        card.setAttribute("aria-labelledby", titleId);
+
+        const header = element("header", "project-card__header");
+        const title = element("h3", "project-card__title", project.name);
+        title.id = titleId;
+        const status = element("span", "badge--status", project.status);
+        status.dataset.status = card.dataset.status;
+        status.setAttribute("aria-label", `Status: ${project.status}`);
+        header.append(title, status);
+
+        const priority = element("span", "badge--priority", project.priority);
+        priority.dataset.priority = priorityKeys.get(project.priority.toLowerCase()) || "unknown";
+        const metadata = element("dl", "project-card__meta");
+        metadata.append(
+          detail("Owner", project.owner),
+          detail("Priority", priority),
+          detail("Recent activity", project.recentActivity, "project-card__activity")
+        );
+        card.append(header, element("p", "project-card__summary", project.summary), metadata);
+        return card;
+      }
+
+      function showState(kind, title, message) {
+        state.dataset.state = kind;
+        document.getElementById("state-title").textContent = title;
+        document.getElementById("state-message").textContent = message;
+        state.hidden = false;
+        grid.hidden = true;
+      }
+
+      function renderProjects(projects) {
+        const counts = { total: projects.length, "on-track": 0, attention: 0, complete: 0 };
+        const cards = document.createDocumentFragment();
+        projects.forEach((project, index) => {
+          const key = statusKey(project.status);
+          if (key === "on-track" || key === "complete") counts[key] += 1;
+          if (key === "at-risk" || key === "blocked") counts.attention += 1;
+          cards.append(projectCard(project, index));
+        });
+        grid.replaceChildren(cards);
+        for (const [key, count] of Object.entries(counts)) {
+          document.getElementById(`stat-${key}`).textContent = String(count);
+        }
+        overview.hidden = false;
+        if (projects.length === 0) {
+          showState("empty", "A fresh start", "No projects are listed yet. Add a project to project-data.json, then reload to see it here.");
+        } else {
+          state.hidden = true;
+          grid.hidden = false;
+          document.getElementById("portfolio-announcement").textContent =
+            `${projects.length} ${projects.length === 1 ? "project" : "projects"} in the portfolio.`;
+        }
+      }
+
+      async function loadProjects() {
+        showState("loading", "Loading projects", "Gathering the latest portfolio updates.");
+        grid.setAttribute("aria-busy", "true");
+        try {
+          let response;
+          try {
+            response = await fetch("project-data.json");
+          } catch {
+            throw new Error("Could not reach project-data.json. Check your connection and serve this dashboard over HTTP using Run Project Pulse Dashboard, then reload.");
+          }
+          if (!response.ok) {
+            throw new Error(`Could not load project-data.json (HTTP ${response.status}). Check that the file is available, then reload.`);
+          }
+          let dataset;
+          try {
+            dataset = await response.json();
+          } catch {
+            throw new Error("Could not read project-data.json as JSON. Check the file for malformed JSON, then reload.");
+          }
+          renderProjects(validateDataset(dataset));
+        } catch (error) {
+          grid.replaceChildren();
+          overview.hidden = true;
+          showState("error", "Projects couldn't be loaded", error.message);
+        } finally {
+          grid.setAttribute("aria-busy", "false");
+        }
+      }
+
+      loadProjects();
+    </script>
+  </body>
+</html>
